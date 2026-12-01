@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import Select from '../lib/Select.svelte';
 import ToastHost from '../lib/ToastHost.svelte';
+import Avatar from '../lib/Avatar.svelte';
 import Dialog from '../lib/Dialog.svelte';
 import { duration, ms } from '../lib/motion.js';
 import { dismiss, toast, toasts } from '../lib/toast.svelte.js';
@@ -105,5 +106,23 @@ describe('Dialog', () => {
 		await fireEvent(screen.getByRole('dialog', { name: 'Must answer', hidden: true }), new Event('cancel', { cancelable: true }));
 		expect(screen.queryByRole('button', { name: '닫기', hidden: true })).toBeNull();
 		expect(onclose).not.toHaveBeenCalled();
+	});
+});
+
+describe('Avatar', () => {
+	it('draws the first letter on a colour from the seed when there is no picture, and asks nobody for one', () => {
+		const { container } = render(Avatar, { name: 'dev', seed: 'abc', size: 40 });
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.textContent).toBe('D');
+	});
+	it('shows the picture without sending a referrer, and falls back to the letter when it cannot load', async () => {
+		const onfail = vi.fn();
+		const { container } = render(Avatar, { src: 'https://example.com/a.png', name: 'dev', onfail });
+		const img = container.querySelector('img');
+		expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+		await fireEvent.error(img);
+		expect(onfail).toHaveBeenCalled();
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.textContent).toBe('D');
 	});
 });
