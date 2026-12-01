@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import Select from '../lib/Select.svelte';
 import ToastHost from '../lib/ToastHost.svelte';
+import Dialog from '../lib/Dialog.svelte';
+import { duration, ms } from '../lib/motion.js';
 import { dismiss, toast, toasts } from '../lib/toast.svelte.js';
 
 afterEach(cleanup);
@@ -68,5 +70,40 @@ describe('Select with disabled options', () => {
 		await fireEvent.keyDown(box, { key: 'ArrowDown' });
 		await fireEvent.click(screen.getByRole('option', { name: /Trophy/, hidden: true }));
 		expect(onchange).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('motion', () => {
+	it('uses the scale, and collapses to 0 under prefers-reduced-motion', () => {
+		expect(ms('slow')).toBe(duration.slow);
+		const original = globalThis.matchMedia;
+		globalThis.matchMedia = () => ({ matches: true });
+		expect(ms('base')).toBe(0);
+		globalThis.matchMedia = original;
+	});
+});
+
+describe('Dialog', () => {
+	// jsdom has no showModal(); the real focus trap is the browser's.
+	const stub = () => {
+		HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', ''); };
+		HTMLDialogElement.prototype.close ??= function () { this.removeAttribute('open'); };
+	};
+	it('is labelled by its title and closes through the button and Escape', async () => {
+		stub();
+		const onclose = vi.fn();
+		render(Dialog, { open: true, title: 'Re-check', onclose });
+		const dialog = screen.getByRole('dialog', { name: 'Re-check', hidden: true });
+		await fireEvent.click(screen.getByRole('button', { name: '닫기', hidden: true }));
+		await fireEvent(dialog, new Event('cancel', { cancelable: true }));
+		expect(onclose).toHaveBeenCalledTimes(2);
+	});
+	it('ignores Escape and the close button when it is not dismissible', async () => {
+		stub();
+		const onclose = vi.fn();
+		render(Dialog, { open: true, title: 'Must answer', dismissible: false, onclose });
+		await fireEvent(screen.getByRole('dialog', { name: 'Must answer', hidden: true }), new Event('cancel', { cancelable: true }));
+		expect(screen.queryByRole('button', { name: '닫기', hidden: true })).toBeNull();
+		expect(onclose).not.toHaveBeenCalled();
 	});
 });

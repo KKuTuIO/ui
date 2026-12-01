@@ -45,6 +45,18 @@
 	--kk-cta-from: #22c55e;
 	--kk-cta-to: #14b8a6;
 	--kk-cta-edge: #0f7a5c;
+	/* Motion: durations for hover/press, enter/leave, and larger moves; one easing. Keep in step with motion.js. */
+	--kk-dur-fast: 100ms;
+	--kk-dur: 160ms;
+	--kk-dur-slow: 260ms;
+	--kk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--kk-dur-fast: 0ms;
+		--kk-dur: 0ms;
+		--kk-dur-slow: 0ms;
+	}
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
